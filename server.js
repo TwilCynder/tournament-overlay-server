@@ -7,7 +7,7 @@ import { createServer } from "http"
 import { initWS } from "./src/server/controlServer.js";
 import { addSGGParams, getSggogAddress } from "./src/build/util/sggParams.js";
 
-let {event, load, port, sggog_addr, sggog_addr_default, slow_mode} = new ArgumentsManager()
+let {event, load, port, sggog_addr, no_sggog, slow_mode} = new ArgumentsManager()
     .setParameters({guessLowDashes: true})
     .addOption(["-e", "--event"], {description: "URL of the event to load H2H for. Defaults to the one selected in TSH"}, true)
     .addSwitch(["-l", "--load"], {description: "Try loading data right away"})
@@ -16,8 +16,10 @@ let {event, load, port, sggog_addr, sggog_addr_default, slow_mode} = new Argumen
     .enableHelpParameter()
     .parseProcessArguments()
 
+
+//TODO : mieux gérer les settings SGG(OG)
 const dm = new DataManager();
-await dm.initSGGAPI(getSggogAddress(sggog_addr, sggog_addr_default));
+await dm.initSGGAPI(getSggogAddress(no_sggog, sggog_addr));
 
 if (event || load){
     dm.load(event);

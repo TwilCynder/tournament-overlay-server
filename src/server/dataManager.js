@@ -8,6 +8,7 @@ import { getEventFromTSH } from "../common/getEventFromTSH.js";
 import { EventEmitter } from "events"
 import { build } from "../build/build.js";
 import { APIManager } from "./util/APIManager.js";
+import fs from "fs/promises"
 
 export class ServerStateError extends HTTPServerError {
     constructor(cause, userMesssage, ...msg){
@@ -93,17 +94,31 @@ export class DataManager extends EventEmitter {
     }
 
     /** @param {boolean} fast_mode */
-    build(fast_mode){
+    async build(fast_mode){
         if (!this.#event) throw new ServerStateError(null, "Cannot build data, no event has been selected");
 
         const limiter = this.#apiManager.getLimiter();
         const client = this.#apiManager.getClient();
 
-        const result = build(client, this.#event, limiter, {slow_mode: !fast_mode}).then((result) => {
-            this.#onDataChanged();
-            return result;
-        });
+        const data = await build(client, this.#event, limiter, {slow_mode: !fast_mode});
+        console.log("Built data");
+        this.#data = data;
+        this.#onDataChanged();
 
+        return data;
+    }
+
+    saveData(){
+        const [_, filename] = getSlugAndFilename(this.#event);
+        console.log("SAVING", filename);
+        return fs.writeFile(filename, JSON.stringify(this.#data));    
+    }
+
+    /** This used to be a generator but it doesn't work nicely with return types :( @param {boolean} fast_mode @param {boolean} no_save  */
+    async buildAndSave(fast_mode, no_save){
+        const data = await this.build(fast_mode);
+        const savePromise = this.saveData();
+        return {data, savePromise};
     }
 
     /**

@@ -17,7 +17,7 @@ async function SGGOGToken(sggog_addr){
 
         const res = await fetch(url).catch(err => {
             if (err.cause?.code == "ECONNREFUSED" || err.cause?.code?.includes("CONNECT")){
-                throw "Couldn't connect to SGGOG at " + url + " - check that SGGOG is running and that you have the right port/host";
+                throw new ServerError(null, "Couldn't connect to SGGOG at " + url + " - check that SGGOG is running and that you have the right port/host");
             }
             throw err;
         });

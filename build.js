@@ -10,14 +10,14 @@ import { BuildError } from "./src/build/util/buildError.js";
 import { tryCreateClient } from "./src/build/util/client.js";
 import { StartGGDelayQueryLimiter } from "startgg-helper-node";
 
-let {event, sggog_addr, sggog_addr_default, slow_mode} = new ArgumentsManager()
+let {event, sggog_addr, no_sggog, slow_mode} = new ArgumentsManager()
     .setParameters({guessLowDashes: true})
     .addOption(["-e", "--event"], {description: "URL of the event to load H2H for. Defaults to the one selected in TSH"}, true)
     .apply(addSGGParams)
     .enableHelpParameter()
     .parseProcessArguments()
 
-sggog_addr = getSggogAddress(sggog_addr, sggog_addr_default);
+sggog_addr = getSggogAddress(no_sggog, sggog_addr);
 
 event = await getEventFromTSH(event).catch(err => error(3, err));
 

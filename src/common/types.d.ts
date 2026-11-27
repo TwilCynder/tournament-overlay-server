@@ -1,4 +1,4 @@
-import { build } from "../build";
+import { build } from "../build/build";
 
 export type PlayerObject = {id: number, gamerTag: string};
 export type StartGGSet = {}

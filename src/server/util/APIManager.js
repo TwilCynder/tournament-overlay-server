@@ -12,7 +12,7 @@ export class APIManager{
     /** @param {string} sggog_addr  */
     async initClient(sggog_addr){
         this.#client = await tryCreateClient(sggog_addr).catch(err => {
-            printError("Couldn't get a token from SGGOG :", err);
+            printError(err);
             return null;
         });
 

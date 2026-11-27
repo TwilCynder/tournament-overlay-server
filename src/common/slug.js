@@ -18,6 +18,6 @@ export function makeFilename(tournament, event){
 }
 
 export function getSlugAndFilename(urlOrSlug){
-    const [event, tournamentFilename, eventFilename] = extractSlugWithParts(urlOrSlug);
-    return [event, makeFilename(tournamentFilename, eventFilename)];
+    const [eventSlug, tournamentFilename, eventFilename] = extractSlugWithParts(urlOrSlug);
+    return [eventSlug, makeFilename(tournamentFilename, eventFilename)];
 }

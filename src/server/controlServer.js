@@ -108,7 +108,7 @@ export function initWS(wss, dataManager){
                                 const result = await dataManager.reinitSGGAPI(msg.sggog_addr);
                                 sendOperationFeedback(ws, "info", result);
                             }
-                            await dataManager.build(msg.fast_mode);
+                            const {data, savePromise} = await dataManager.buildAndSave(msg.fast_mode);
                             sendOperationFeedback(ws, "success");
                         });
                         break;
