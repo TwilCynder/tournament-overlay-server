@@ -9,6 +9,7 @@ import { EventEmitter } from "events"
 import { build } from "../build/build.js";
 import { APIManager } from "./util/APIManager.js";
 import fs from "fs/promises"
+import util from "util"
 
 export class ServerStateError extends HTTPServerError {
     constructor(cause, userMesssage, ...msg){
@@ -31,7 +32,7 @@ export class DataManager extends EventEmitter {
     /** @type {import("../common/types.js").Data?} */
     #data;
     /** @type {string?} */
-    #event;
+    #eventSlug;
 
     #apiManager;
 
@@ -42,7 +43,7 @@ export class DataManager extends EventEmitter {
     }
 
     #onDataChanged(){
-        this.emit("dataChanged", this.#event, this.#data);
+        this.emit("dataChanged", this.#eventSlug, this.#data);
     }
 
     /**
@@ -51,8 +52,8 @@ export class DataManager extends EventEmitter {
      */
     async #loadForEvent_(eventURL){
         const [slug, filenename] = getSlugAndFilename(eventURL);
-        if (!this.#event == slug && this.#data) return null;
-        this.#event = slug;
+        if (!this.#eventSlug == slug && this.#data) return null;
+        this.#eventSlug = slug;
 
         /** @type {import("../common/types.js").Data} */
         const data = await tryReadJSON(filenename);
@@ -61,8 +62,8 @@ export class DataManager extends EventEmitter {
             return {loaded: false};
         }
 
-        if (!data.event) return {loaded: false, reason: new ServerError(null, "Invalid data file (no event field) :", new LimitedDepthObject(data, 0))};
-        if (data.event != slug) return {loaded: false, reason: new ServerError(null, "Invalid data filename : wrong event")};
+        if (!data.eventSlug) return {loaded: false, reason: new ServerError(null, "Invalid data file (no event field) :", new LimitedDepthObject(data, 0))};
+        if (data.eventSlug != slug) return {loaded: false, reason: new ServerError(null, "Invalid data filename : wrong event")};
 
         this.#data = data;
 
@@ -77,9 +78,9 @@ export class DataManager extends EventEmitter {
         return this.#loadForEvent_(eventSlug).then(result => {
             this.#onDataChanged();
             if (result){
-                if (result.loaded) console.log("Successfully loaded data for event", this.#event, "with", this.#data.players.length, "players");
-                else if (result.reason) printError("Couldn't load data file for event", this.#event, ":", result.reason);
-                else console.log("No data to load for event", this.#event);
+                if (result.loaded) console.log("Successfully loaded data for event", this.#eventSlug, "with", this.#data.players.length, "players");
+                else if (result.reason) printError("Couldn't load data file for event", this.#eventSlug, ":", result.reason);
+                else console.log("No data to load for event", this.#eventSlug);
             }
             return result;
         });
@@ -98,12 +99,12 @@ export class DataManager extends EventEmitter {
 
     /** @param {boolean} fast_mode */
     async build(fast_mode){
-        if (!this.#event) throw new ServerStateError(null, "Cannot build data, no event has been selected");
+        if (!this.#eventSlug) throw new ServerStateError(null, "Cannot build data, no event has been selected");
 
         const limiter = this.#apiManager.getLimiter();
         const client = this.#apiManager.getClient();
 
-        const data = await build(client, this.#event, limiter, {slow_mode: !fast_mode});
+        const data = await build(client, this.#eventSlug, limiter, {slow_mode: !fast_mode});
         console.log("Built data");
         this.#data = data;
         this.#onDataChanged();
@@ -112,7 +113,7 @@ export class DataManager extends EventEmitter {
     }
 
     saveData(){
-        const [_, filename] = getSlugAndFilename(this.#event);
+        const [_, filename] = getSlugAndFilename(this.#eventSlug);
         console.log("SAVING", filename);
         return fs.writeFile(filename, JSON.stringify(this.#data));    
     }
@@ -129,9 +130,9 @@ export class DataManager extends EventEmitter {
      * @returns 
      */
     async loadCurrentEvent(){
-        if (!this.#event) throw new ServerStateError(null, "Cannot retry loading, no event has been selected");
+        if (!this.#eventSlug) throw new ServerStateError(null, "Cannot retry loading, no event has been selected");
 
-        const result = await this.#loadForEvent(this.#event);
+        const result = await this.#loadForEvent(this.#eventSlug);
         if (result && result.reason) throw result.reason;
         return result;
     }
@@ -147,8 +148,8 @@ export class DataManager extends EventEmitter {
     }
 
     unloadEvent(){
-        if (!this.#event) throw new ServerStateError(null, "No event selected");
-        this.#event = null;
+        if (!this.#eventSlug) throw new ServerStateError(null, "No event selected");
+        this.#eventSlug = null;
         this.#data = null;
         this.#onDataChanged();
 
@@ -156,7 +157,7 @@ export class DataManager extends EventEmitter {
     }
 
     getEvent(){
-        return this.#event;
+        return this.#eventSlug;
     }
 
     tryGetData(){
