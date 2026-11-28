@@ -90,16 +90,22 @@ export function initWS(wss, dataManager){
                 switch (msg.op){
                     case "load-data":
                         runAsyncTask(ws, async() => {
-                            const success = await dataManager.load(msg.url);
-                            if (success == null) throw "Data was already loaded";
-                            sendOperationFeedback(ws, "success", "Loaded event from TSH ; data file " + (success ? "loaded" : "not found"));
+                            const result = await dataManager.load(msg.url);
+                            if (!result) throw "Data was already loaded";
+                            sendOperationFeedback(ws, "success", "Loaded event from TSH ; data file " + (
+                                result.loaded ? "loaded" : 
+                                result.reason ? "couldn't be loaded : " + result.reason.message :
+                                "not found"
+                            ));
                         });          
                         break;
                     case "retry-load-data":
                         runAsyncTask(ws, async () => {
-                            const success = await dataManager.loadCurrentEvent();
-                            if (success == null) throw "Data was already loaded";
-                            sendOperationFeedback(ws, "success", success ? "Data loaded" : "Still not data");
+                            const result = await dataManager.loadCurrentEvent();
+                            if (!result) throw "Data was already loaded";
+                            sendOperationFeedback(ws, "success", 
+                                result.loaded ? "Data loaded" : "Still no data"
+                            );
                         });
                         break;
                     case "build-data":

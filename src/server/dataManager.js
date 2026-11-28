@@ -1,7 +1,7 @@
-import { LimitedDepthObject, NoCauseFormattableError } from "../common/error.js";
+import { LimitedDepthObject, NoCauseFormattableError, printError } from "../common/error.js";
 import { readJSON, tryReadJSON } from "../build/util/io.js";
 import { findPlayerID } from "./findPlayer.js";
-import { HTTPServerError } from "./serverError.js";
+import { HTTPServerError, ServerError } from "./serverError.js";
 import { getSlugAndFilename } from "../common/slug.js";
 import { playerString } from "./findPlayer.js";
 import { getEventFromTSH } from "../common/getEventFromTSH.js";
@@ -58,15 +58,15 @@ export class DataManager extends EventEmitter {
         const data = await tryReadJSON(filenename);
         if (!data){ //Pas forcément grave, on peut maintenant tenter de build la data (ou retenter de recharger le même fichier)
             this.#data = null;
-            return false;
+            return {loaded: false};
         }
 
-        if (!data.event) throw NoCauseFormattableError("Invalid data file (no event field) :", new LimitedDepthObject(data, 0));
-        if (data.event != slug) throw NoCauseFormattableError("Invalid data filename : wrong event");
+        if (!data.event) return {loaded: false, reason: new ServerError(null, "Invalid data file (no event field) :", new LimitedDepthObject(data, 0))};
+        if (data.event != slug) return {loaded: false, reason: new ServerError(null, "Invalid data filename : wrong event")};
 
         this.#data = data;
 
-        return true;
+        return {loaded: true};
     }
 
     /**
@@ -76,8 +76,11 @@ export class DataManager extends EventEmitter {
     #loadForEvent(eventSlug){
         return this.#loadForEvent_(eventSlug).then(result => {
             this.#onDataChanged();
-            if (result) console.log("Successfully loaded data for event", this.#event, "with", this.#data.players.length, "players");
-            else if (result == false) console.log("No data to load for event", this.#event);
+            if (result){
+                if (result.loaded) console.log("Successfully loaded data for event", this.#event, "with", this.#data.players.length, "players");
+                else if (result.reason) printError("Couldn't load data file for event", this.#event, ":", result.reason);
+                else console.log("No data to load for event", this.#event);
+            }
             return result;
         });
     }
@@ -125,10 +128,12 @@ export class DataManager extends EventEmitter {
      * Tries loading a data file for the currently selected event
      * @returns 
      */
-    loadCurrentEvent(){
+    async loadCurrentEvent(){
         if (!this.#event) throw new ServerStateError(null, "Cannot retry loading, no event has been selected");
 
-        return this.#loadForEvent(this.#event);
+        const result = await this.#loadForEvent(this.#event);
+        if (result && result.reason) throw result.reason;
+        return result;
     }
 
     /**
