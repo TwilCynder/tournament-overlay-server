@@ -65,6 +65,7 @@ function processStatusMessage(message){
             statusElement.innerHTML = "No event selected";
             break;
         case "event-set":
+            console.log("alo")
             contentSwitcher.showElement(PANELS.eventSelected);
             statusElement.innerHTML = `Event selected : ${message.slug} <br> No data loaded`;
             break;
@@ -98,21 +99,21 @@ function sendCommand(ws, op, ...args){
     setFeedbackContent("Waiting for server response ...");
 }
 
-document.getElementById("button-load-event").onclick = () => {
+const forAll = (selector, callback) => document.querySelectorAll(selector).forEach(element => callback(element));
+
+forAll(".button-load-event", (elt) => elt.onclick = () => {
     sendCommand(ws, operations.loadEventFromTSH);
-}
-document.getElementById("button-unload-event").onclick = () => {
+});
+forAll(".button-unload-event", (elt) => elt.onclick = () => {
     sendCommand(ws, operations.unloadEvent);
-}
-document.querySelector("#button-build-data .form-button-title").onclick = () => {
-    sendCommand(ws, operations.buildData, 
-        document.getElementById("form-api-fast-mode").checked,
-        document.getElementById("form-sggog-addr").value
-    )
-}
-document.querySelectorAll(".form-button-arrow").forEach(element => element.onclick = () => {
-    element.closest(".form-button").classList.toggle("expanded");
-})
-document.querySelectorAll(".form-x-column .clickable").forEach(element => element.onclick = () => {
-    element.closest(".form-button").classList.toggle("expanded");
-})
+});
+forAll(".button-build-data .form-button-title", (elt) => {
+    const parentButton = elt.closest(".button");
+    const fastModeForm = parentButton.querySelector(".form-api-fast-mode");
+    const sggogAddrForm = parentButton.querySelector(".form-sggog-addr");
+    elt.onclick = () => sendCommand(ws, operations.buildData, fastModeForm.checked, sggogAddrForm.value);
+});
+forAll(".form-button", (elt) => {
+    elt.querySelector(".form-button-arrow").onclick = () => elt.classList.toggle("expanded");
+    elt.querySelector(".form-x-column .clickable").onclick = () => elt.classList.toggle("expanded");
+});

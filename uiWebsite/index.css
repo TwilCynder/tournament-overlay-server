@@ -212,23 +212,23 @@ bold {
 
 /** ----- CONFIG ----- **/
 
-#button-load-event {
+.button-load-event {
     --bg-color: #ccffcc;
 }
 
-#button-unload-event {
+.button-unload-event {
     --bg-color: #ffffcc;
     --hover-bg-color: #ffff00;
 }
 
-#button-retry-data {
+.button-retry-data {
     --bg-color: #ccccff;
 }
 
-#button-build-data {
+.button-build-data {
     --bg-color: #ffcccc;
 }
 
-#button-build-data.form-button.expanded .button-form-container {
+.button-build-data.form-button.expanded .button-form-container {
     --width: 360px
 }
