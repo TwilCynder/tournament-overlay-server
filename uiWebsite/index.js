@@ -25,6 +25,7 @@ const contentSwitcher = new ContentSwitcher(document.querySelector(".panel.initi
 export const operations = {
     loadEventFromTSH: {name: "Load event from TSH", body: () => ({op: "load-data", url: null})},
     unloadEvent: {name: "Unselect event", body: () => ({op: "reset"})},
+    retryLoading: {name: "Retry loading event data", body: () => ({op: "retry-load-data"})},
     buildData: {name: "Build data", body: (fast_mode, sggog_addr) => ({op: "build-data", sggog_addr, fast_mode})}
 }
 
@@ -106,6 +107,9 @@ forAll(".button-load-event", (elt) => elt.onclick = () => {
 });
 forAll(".button-unload-event", (elt) => elt.onclick = () => {
     sendCommand(ws, operations.unloadEvent);
+});
+forAll(".button-retry-data", (elt) => elt.onclick = () => {
+    sendCommand(ws, operations.retryLoading);
 });
 forAll(".button-build-data .form-button-title", (elt) => {
     const parentButton = elt.closest(".button");
