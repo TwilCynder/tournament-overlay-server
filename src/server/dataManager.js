@@ -114,7 +114,6 @@ export class DataManager extends EventEmitter {
 
     saveData(){
         const [_, filename] = getSlugAndFilename(this.#eventSlug);
-        console.log("SAVING", filename);
         return fs.writeFile(filename, JSON.stringify(this.#data));    
     }
 

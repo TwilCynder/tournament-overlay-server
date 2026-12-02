@@ -4,11 +4,26 @@ export type WSControlMessageIncoming =
     {op: "build-data", sggog_addr: string?, fast_mode: boolean?} |
     {op: "reset"}
 
-export type OperationFeedbackStatus = "error" | "status" | "info" | "success";
-export type OperationFeedback = {type: "operation-feedback", status: OperationFeedbackStatus, message?: string}
+/*
+Info messages : added to operation logs
+State messages : changes the state if null status, ends the operation (nullify state) and adds to log if non-null status
+*/
+export type OperationFeedbackStatus = "success" | "error";
+export type OperationFeedback = {status: OperationFeedbackStatus, message?: string} | {status: null, message: string};
+export type OperationFeedbackMode = "state" | "info";
+export type OperationFeedbackMessage = {mode: OperationFeedbackMode, feedback: OperationFeedback | OperationFeedback[]};
+
 export type Status = 
     {mode: "nothing-loaded"} |
     {mode: "event-set", slug: string} | //means no data found
     {mode: "data-loaded", slug: string, numEntrants: number}
-export type StatusMessage = Status & {type: "status"};
-export type WSControlMessageOutcoming = OperationFeedback | StatusMessage
+export type WSControlMessageOutcoming = 
+    ({type: "operation-feedback"} & OperationFeedbackMessage) |
+    ({type: "status"} & Status)
+
+
+/*
+export type OperationFeedback = {type: "status" | "info", }
+export type OperationFeedbackStatus = "error" | "status" | "info" | "success";
+export type OperationFeedback = {type: "operation-feedback", status: OperationFeedbackStatus, message?: string}
+*/

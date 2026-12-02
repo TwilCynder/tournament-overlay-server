@@ -232,3 +232,8 @@ bold {
 .button-build-data.form-button.expanded .button-form-container {
     --width: 360px
 }
+
+ul {
+    margin-top: 0;
+    padding-top: 0;
+}

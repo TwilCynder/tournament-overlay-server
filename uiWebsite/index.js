@@ -1,14 +1,15 @@
 import { ContentSwitcher, showElement } from "./src/DOMUtil.js";
 import { sendJSON } from "./src/WSUtil.js";
-import { OperationManager } from "./src/operationManager.js";
+import { InvalidMessageError, OperationManager } from "./src/operationManager.js";
 
 /**
  * @typedef {import("../src/server/wsProtocol.js").WSControlMessageIncoming} WSCommand
  * @typedef {import("../src/server/wsProtocol.js").WSControlMessageOutcoming} WSMessage
- * @typedef {import("../src/server/wsProtocol.js").OperationFeedback} WSFeedbackMessage
- * @typedef {import("../src/server/wsProtocol.js").StatusMessage} WSStatusMessage  
+ * @typedef {import("../src/server/wsProtocol.js").OperationFeedbackMessage} WSFeedbackMessage
+ * @typedef {import("../src/server/wsProtocol.js").OperationFeedback} OperationFeedback
+ * @typedef {import("../src/server/wsProtocol.js").Status} WSStatusMessage  
  */
-
+ 
 const url = "ws://" + window.location.host;
 const ws = new WebSocket(url);
 
@@ -22,7 +23,7 @@ const feedbackElement = document.getElementById("feedback");
 
 const contentSwitcher = new ContentSwitcher(document.querySelector(".panel.initial")); 
 
-export const operations = {
+const operations = {
     loadEventFromTSH: {name: "Load event from TSH", body: () => ({op: "load-data", url: null})},
     unloadEvent: {name: "Unselect event", body: () => ({op: "reset"})},
     retryLoading: {name: "Retry loading event data", body: () => ({op: "retry-load-data"})},
@@ -31,31 +32,33 @@ export const operations = {
 
 let currentOperation = new OperationManager;
 
-/** @param {string} cssClass @param {string} message  */
-function setFeedbackContent(message, cssClass = ""){
-    feedbackElement.innerHTML = `<span class="${cssClass}">${message}</span>`;
+/** @param {OperationFeedback | OperationFeedback[]} obj @param {(feedback: OperationFeedback) => void} f  */
+function applyToSingleFeedbackOrArray(obj, f){
+    if (obj instanceof Array) obj.forEach(obj => f(obj));
+    else f(obj);
 }
 
-/** @param {WSFeedbackMessage} feedback  */
-function processFeedbackResponse(feedback){
-    let cssClass = "";
-    switch (feedback.status){
-        case "error": 
-            cssClass = "error-message";
-            currentOperation.setStatus(feedback.message ?? "Error");
-            break;
-        case "status":
-            currentOperation.setStatus(feedback.message ?? "Server processing request ...");
-            break;
-        case "info":
-            if (feedback.message) currentOperation.addLog(feedback.message);
-            break;
-        case "success":
-            cssClass = "success-message";
-            currentOperation.setStatus(feedback.message ?? "Success");
-            break;
+/** @param {WSFeedbackMessage} feedbackMessage  */
+function processFeedbackResponse(feedbackMessage){
+    try {
+        switch (feedbackMessage.mode){
+            case "state":
+                applyToSingleFeedbackOrArray(feedbackMessage.feedback, (feedback) => currentOperation.setState(feedback.message, feedback.status));
+                break;
+            case "info":
+                applyToSingleFeedbackOrArray(feedbackMessage.feedback, (feedback) => currentOperation.addLog(feedback.message, feedback.status));
+                break
+        }
+
+        feedbackElement.innerHTML = currentOperation.getStatusHTML();
+    } catch (err){
+        console.error("Error while processing feedback message :", err);
+
+        feedbackElement.innerHTML = '<span class="error-message">' + (
+            err instanceof InvalidMessageError ? "Internal Error (invalid communication from server)" :
+            "Internal Error"
+        ) + '</span>'
     }
-    return [currentOperation.getStatusHTML(), cssClass];
 }
 
 /** @param {WSStatusMessage} message */
@@ -66,7 +69,6 @@ function processStatusMessage(message){
             statusElement.innerHTML = "No event selected";
             break;
         case "event-set":
-            console.log("alo")
             contentSwitcher.showElement(PANELS.eventSelected);
             statusElement.innerHTML = `Event selected : ${message.slug} <br> No data loaded`;
             break;
@@ -83,7 +85,7 @@ ws.addEventListener("message", (event) => {
     console.log(obj)
     switch (obj.type){
         case "operation-feedback":
-            setFeedbackContent(...processFeedbackResponse(obj));
+            processFeedbackResponse(obj);
             break;
         case "status":
             processStatusMessage(obj);
@@ -97,7 +99,7 @@ ws.addEventListener("message", (event) => {
 function sendCommand(ws, op, ...args){
     sendJSON(ws, op.body(...args));
     currentOperation.startOperation(op);
-    setFeedbackContent("Waiting for server response ...");
+    feedbackElement.innerHTML = currentOperation.getStatusHTML();
 }
 
 const forAll = (selector, callback) => document.querySelectorAll(selector).forEach(element => callback(element));

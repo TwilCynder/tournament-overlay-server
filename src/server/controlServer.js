@@ -14,18 +14,32 @@ import { WebSocketServer } from "ws";
 import { FormattableError, printError } from "../common/error.js";
 import { getServerErrorMessage } from "./serverError.js";
 
+/** 
+ * importin types
+ * @typedef {import("./wsProtocol").OperationFeedbackStatus} OperationFeedbackStatus
+ * @typedef {import("./wsProtocol").OperationFeedbackMode} OperationFeedbackMode
+ * @typedef {import("./wsProtocol").OperationFeedbackMessage} OperationFeedbackMessage
+ * @typedef {import("./wsProtocol").OperationFeedback} OperationFeedback
+ */
+
 /** @param {WebSocket} ws @param {*} obj  */
 function sendJSON(ws, obj){
     ws.send(JSON.stringify(obj))
 }
 
-/** @param {WebSocket} ws @param {import("./wsProtocol").OperationFeedbackStatus} feedbackStatus @param {string?} message  */
-function sendOperationFeedback(ws, feedbackStatus, message){
-    sendJSON(ws, {
-        type: "operation-feedback",
-        status: feedbackStatus,
-        message
-    });
+/** @param {WebSocket} ws @param {OperationFeedbackMode} mode @param {OperationFeedback | OperationFeedback[]} feedback */
+function sendOperationFeedback(ws, mode, feedback){
+    sendJSON(ws, {type: "operation-feedback", mode, feedback});
+}
+
+/** @param {WebSocket} ws @param {OperationFeedbackStatus} feedbackStatus @param {string?} message  */
+function sendOperationStateFeedback(ws, feedbackStatus = null, message = null){
+    sendOperationFeedback(ws, "state", {status: feedbackStatus, message});
+}
+
+/** @param {WebSocket} ws @param {OperationFeedbackStatus} feedbackStatus @param {string?} message  */
+function sendOperationInfoFeedback(ws, feedbackStatus = null, message = null){
+    sendOperationFeedback(ws, "info", {status: feedbackStatus, message});
 }
 
 /**
@@ -43,7 +57,7 @@ function sendStatus(ws, status){
 function handleWSServerError(ws, err){
     const message = getServerErrorMessage(err);
 
-    sendOperationFeedback(ws, "error", message);
+    sendOperationStateFeedback(ws, "error", message);
 
     printError("Error while processing WS request :", err);
 }
@@ -55,7 +69,7 @@ function handleAsyncTask(ws, promise){
 
 /** @param {WebSocket} ws @param {() => Promise<unknown>} f  */
 function runAsyncTask(ws, f){
-    sendOperationFeedback(ws, "status");
+    sendOperationStateFeedback(ws);
     return handleAsyncTask(ws, f());
 }
 
@@ -92,7 +106,8 @@ export function initWS(wss, dataManager){
                         runAsyncTask(ws, async() => {
                             const result = await dataManager.load(msg.url);
                             if (!result) throw "Data was already loaded";
-                            sendOperationFeedback(ws, "success", "Loaded event from TSH ; data file " + (
+
+                            sendOperationStateFeedback(ws, "success", "Loaded event from TSH - data file " + (
                                 result.loaded ? "loaded" : 
                                 result.reason ? "couldn't be loaded : " + result.reason.message :
                                 "not found"
@@ -103,7 +118,7 @@ export function initWS(wss, dataManager){
                         runAsyncTask(ws, async () => {
                             const result = await dataManager.loadCurrentEvent();
                             if (!result) throw "Data was already loaded";
-                            sendOperationFeedback(ws, "success", 
+                            sendOperationStateFeedback(ws, "success", 
                                 result.loaded ? "Data loaded" : "Still no data"
                             );
                         });
@@ -112,15 +127,15 @@ export function initWS(wss, dataManager){
                         runAsyncTask(ws, async () => {
                             if (msg.sggog_addr){
                                 const result = await dataManager.reinitSGGAPI(msg.sggog_addr);
-                                sendOperationFeedback(ws, "info", result);
+                                sendOperationInfoFeedback(ws, null, result.message);
                             }
                             const {data, savePromise} = await dataManager.buildAndSave(msg.fast_mode);
-                            sendOperationFeedback(ws, "success");
+                            sendOperationStateFeedback(ws, "success");
                         });
                         break;
                     case "reset": 
                         dataManager.unloadEvent();
-                        sendOperationFeedback(ws, "success");
+                        sendOperationStateFeedback(ws, "success");
                         break;
                 }
             } catch (err) {
