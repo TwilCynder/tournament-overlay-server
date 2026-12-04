@@ -133,9 +133,23 @@ export function initWS(wss, dataManager){
                                 const result = await dataManager.reinitSGGAPI(msg.sggog_addr);
                                 sendOperationInfoFeedback(ws, null, result.message);
                             }
+                            sendOperationStateFeedback(ws, null, "Building data ...");
                             const {data, savePromise} = await dataManager.buildAndSave(msg.fast_mode);
-                            //sendOperationFeedback(ws, savePromise ? "info" : "state", ["success"]);
-                            sendOperationStateFeedback(ws, "success");                            
+
+                            if (!savePromise){
+                                sendOperationStateFeedback(ws, "success");
+                                return;
+                            }
+
+                            sendOperationFeedback(ws, 
+                                ["info", "success", "Built data"],
+                                ["state", null, "Saving to file ..."]
+                            );
+
+                            await dataManager.saveData();
+
+                            sendOperationStateFeedback(ws, "success", "Saved to file");
+                                                 
                         });
                         break;
                     case "reset": 
@@ -146,7 +160,7 @@ export function initWS(wss, dataManager){
             } catch (err) {
                 handleWSServerError(ws, err)
             }
-        })
+        });
 
         sendStatusMessage(ws, getDMStatus(dataManager));
     })
