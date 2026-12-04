@@ -32,23 +32,27 @@ const operations = {
 
 let currentOperation = new OperationManager;
 
-/** @param {OperationFeedback | OperationFeedback[]} obj @param {(feedback: OperationFeedback) => void} f  */
-function applyToSingleFeedbackOrArray(obj, f){
+/** @template T @param {T | T[]} obj @param {(elt: T) => void} f  */
+function applyToSingleOrArray(obj, f){
     if (obj instanceof Array) obj.forEach(obj => f(obj));
     else f(obj);
 }
 
 /** @param {WSFeedbackMessage} feedbackMessage  */
 function processFeedbackResponse(feedbackMessage){
+    console.log(feedbackMessage)
     try {
-        switch (feedbackMessage.mode){
-            case "state":
-                applyToSingleFeedbackOrArray(feedbackMessage.feedback, (feedback) => currentOperation.setState(feedback.message, feedback.status));
-                break;
-            case "info":
-                applyToSingleFeedbackOrArray(feedbackMessage.feedback, (feedback) => currentOperation.addLog(feedback.message, feedback.status));
-                break
-        }
+        applyToSingleOrArray(feedbackMessage.feedback, (feedback) => {
+
+            switch (feedback.mode){
+                case "state": 
+                    currentOperation.setState(feedback.message, feedback.status);
+                    break;
+                case "info": 
+                    currentOperation.addLog(feedback.message, feedback.status);
+                    break;
+            }
+        });
 
         feedbackElement.innerHTML = currentOperation.getStatusHTML();
     } catch (err){

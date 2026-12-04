@@ -53,7 +53,7 @@ export class OperationManager {
             if (this.#logs.length > 0){
                 result +=  "<ul>" + this.#logs.map(log => `<li class="${status2class(log.status)}">${log.text}</li>`).join("") + "</ul>"
             }
-            return result + "/<span>";
+            return result + "</span>";
         } else {
             let statusHTML = "";
             let cssClass = "";

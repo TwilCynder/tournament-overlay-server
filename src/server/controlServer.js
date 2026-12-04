@@ -28,25 +28,30 @@ function sendJSON(ws, obj){
 }
 
 /** @param {WebSocket} ws @param {OperationFeedbackMode} mode @param {OperationFeedback | OperationFeedback[]} feedback */
-function sendOperationFeedback(ws, mode, feedback){
-    sendJSON(ws, {type: "operation-feedback", mode, feedback});
+function sendOperationFeedbackMessage(ws, feedback){
+    sendJSON(ws, {type: "operation-feedback", feedback});
+}
+
+/** @param {WebSocket} ws @param {...[OperationFeedbackMode, OperationFeedbackStatus?, string?]} feedbacks */
+function sendOperationFeedback(ws, ...feedbacks){
+    sendOperationFeedbackMessage(ws, feedbacks.map(([mode, status, message]) => ({mode, status, message})));
 }
 
 /** @param {WebSocket} ws @param {OperationFeedbackStatus} feedbackStatus @param {string?} message  */
 function sendOperationStateFeedback(ws, feedbackStatus = null, message = null){
-    sendOperationFeedback(ws, "state", {status: feedbackStatus, message});
+    sendOperationFeedbackMessage(ws, {mode: "state", status: feedbackStatus, message});
 }
 
 /** @param {WebSocket} ws @param {OperationFeedbackStatus} feedbackStatus @param {string?} message  */
 function sendOperationInfoFeedback(ws, feedbackStatus = null, message = null){
-    sendOperationFeedback(ws, "info", {status: feedbackStatus, message});
+    sendOperationFeedbackMessage(ws, {mode: "info", status: feedbackStatus, message});
 }
 
 /**
  * @param {WebSocket} ws 
  * @param {import("./wsProtocol").Status} status 
  */
-function sendStatus(ws, status){
+function sendStatusMessage(ws, status){
     sendJSON(ws, Object.assign(status, {type: "status"}))
 }
 
@@ -99,7 +104,6 @@ export function initWS(wss, dataManager){
 
                 /** @type {import("./wsProtocol").WSControlMessageIncoming} */
                 let msg = JSON.parse(rawMsg.toString());
-                console.log(msg);
 
                 switch (msg.op){
                     case "load-data":
@@ -130,7 +134,8 @@ export function initWS(wss, dataManager){
                                 sendOperationInfoFeedback(ws, null, result.message);
                             }
                             const {data, savePromise} = await dataManager.buildAndSave(msg.fast_mode);
-                            sendOperationStateFeedback(ws, "success");
+                            //sendOperationFeedback(ws, savePromise ? "info" : "state", ["success"]);
+                            sendOperationStateFeedback(ws, "success");                            
                         });
                         break;
                     case "reset": 
@@ -143,13 +148,13 @@ export function initWS(wss, dataManager){
             }
         })
 
-        sendStatus(ws, getDMStatus(dataManager));
+        sendStatusMessage(ws, getDMStatus(dataManager));
     })
 
     dataManager.addListener("dataChanged", (slug, data) => {
         const status = getStatus(slug, data);
         for (const ws of wss.clients){
-            sendStatus(ws, status);
+            sendStatusMessage(ws, status);
         }
     })
 }

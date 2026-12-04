@@ -9,9 +9,9 @@ Info messages : added to operation logs
 State messages : changes the state if null status, ends the operation (nullify state) and adds to log if non-null status
 */
 export type OperationFeedbackStatus = "success" | "error";
-export type OperationFeedback = {status: OperationFeedbackStatus, message?: string} | {status: null, message: string};
 export type OperationFeedbackMode = "state" | "info";
-export type OperationFeedbackMessage = {mode: OperationFeedbackMode, feedback: OperationFeedback | OperationFeedback[]};
+export type OperationFeedback = {mode: OperationFeedbackMode} & ({status: OperationFeedbackStatus, message?: string} | {status: null, message: string});
+export type OperationFeedbackMessage = {feedback: OperationFeedback | OperationFeedback[]};
 
 export type Status = 
     {mode: "nothing-loaded"} |
