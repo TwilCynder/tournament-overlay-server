@@ -223,6 +223,18 @@ bold {
     font-weight: bolder;
 }
 
+.number {
+    color: #ffff00;
+}
+
+.greenish {
+    color: #bbffbb
+}
+
+.pink {
+    color: #ffbbbb;
+}
+
 /** ----- CONFIG ----- **/
 
 .button-load-event {

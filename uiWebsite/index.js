@@ -42,7 +42,6 @@ function applyToSingleOrArray(obj, f){
 
 /** @param {WSFeedbackMessage} feedbackMessage  */
 function processFeedbackResponse(feedbackMessage){
-    console.log(feedbackMessage)
     try {
         applyToSingleOrArray(feedbackMessage.feedback, (feedback) => {
 
@@ -76,11 +75,12 @@ function processStatusMessage(message){
             break;
         case "event-set":
             contentSwitcher.showElement(PANELS.eventSelected);
-            statusElement.innerHTML = `Event selected : ${message.slug} <br> No data loaded`;
+            statusElement.innerHTML = `Event selected : <span class="greenish">${message.slug}</span> <br> <span class="pink">No data loaded</span>`;
             break;
         case "data-loaded":
             contentSwitcher.showElement(PANELS.dataLoaded);
-            //statusElement.innerHTML = `Data loaded : `
+            const eventInfo = message.eventInfo;
+            statusElement.innerHTML = `Data loaded : <span class="greenish">${eventInfo.name}</span> with <span class="number">${eventInfo.numEntrants}</span> entrants`
             break;
     }
 }

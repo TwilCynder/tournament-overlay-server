@@ -16,7 +16,7 @@ export type OperationFeedbackMessage = {feedback: OperationFeedback | OperationF
 export type Status = 
     {mode: "nothing-loaded"} |
     {mode: "event-set", slug: string} | //means no data found
-    {mode: "data-loaded", slug: string, numEntrants: number}
+    {mode: "data-loaded", slug: string, eventInfo: {numEntrants: number, name: string}}
 export type WSControlMessageOutcoming = 
     ({type: "operation-feedback"} & OperationFeedbackMessage) |
     ({type: "status"} & Status)

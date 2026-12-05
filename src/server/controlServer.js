@@ -83,7 +83,7 @@ function getStatus(slug, data){
     if (!slug) return {mode: "nothing-loaded"};
 
     return data ?
-        {mode: "data-loaded", slug, numEntrants: data.players.length} : 
+        {mode: "data-loaded", slug, eventInfo: {numEntrants: data.players.length, name: data.event.tournament.name + " - " + data.event.name}} : 
         {mode: "event-set", slug} 
 }
 
