@@ -1,3 +1,7 @@
+:root {
+    --button-height: 100px;
+}
+
 body {
     padding: 20px;
     font-size: 30px;
@@ -12,6 +16,15 @@ body {
 
 .panel {
     display: none;
+    min-height: var(--button-height);
+}
+
+.info-panel {
+    flex-direction: row;
+    justify-content: flex-start;
+    align-items: center;
+    margin-left: 50px;
+    font-size: 30px;
 }
 
 .initial {
@@ -19,7 +32,7 @@ body {
 }
 
 .button {
-    height: 100px;
+    height: var(--button-height);
 
     border-radius: 5px;
     border-style: solid;

@@ -16,7 +16,9 @@ const ws = new WebSocket(url);
 const PANELS = {
     nothingLoaded: document.getElementById("nothing-loaded"),
     eventSelected: document.getElementById("event-selected"),
-    dataLoaded: document.getElementById("data-loaded")
+    dataLoaded: document.getElementById("data-loaded"),
+    serverBusy: document.getElementById("info-server-busy"),
+    connectionLost: document.getElementById("info-connection-lost"),
 }
 const statusElement = document.getElementById("status");
 const feedbackElement = document.getElementById("feedback");
@@ -97,6 +99,10 @@ ws.addEventListener("message", (event) => {
     }
 });
 
+ws.addEventListener("close", () => {
+    feedbackElement.innerHTML = '<span class="error-message">Lost connection with server - check that it is still running and reload the page</span>';
+    contentSwitcher.showElement(PANELS.connectionLost);
+})
 
 
 /** @param {WSCommand} obj @param {Operation} op @param {...any} args  */
