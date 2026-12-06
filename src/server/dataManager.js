@@ -9,7 +9,6 @@ import { EventEmitter } from "events"
 import { build } from "../build/build.js";
 import { APIManager } from "./util/APIManager.js";
 import fs from "fs/promises"
-import util from "util"
 
 export class ServerStateError extends HTTPServerError {
     constructor(cause, userMesssage, ...msg){
@@ -30,16 +29,14 @@ export class ProgressReporter {
 
 export class DataManager extends EventEmitter {
     /** @type {import("../common/types.js").Data?} */
-    #data;
+    #data = null;
     /** @type {string?} */
     #eventSlug;
 
-    #apiManager;
+    #apiManager = new APIManager;
 
     constructor(){
         super();
-        this.#data = null;
-        this.#apiManager = new APIManager;
     }
 
     #onDataChanged(){
@@ -93,8 +90,12 @@ export class DataManager extends EventEmitter {
 
     /** @param {string} sggog_addr  */
     async reinitSGGAPI(sggog_addr){
-        const resMsg = await this.#apiManager.reinitClient(sggog_addr);
-        return result(true, resMsg);
+        const initialized = this.#apiManager.initialized();
+
+        if (sggog_addr || !initialized){
+            const resMsg = await this.#apiManager.reinitClient(sggog_addr);
+            return result(resMsg);
+        } else return null;
     }
 
     /** @param {boolean} fast_mode */

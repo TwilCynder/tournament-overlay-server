@@ -129,10 +129,9 @@ export function initWS(wss, dataManager){
                         break;
                     case "build-data":
                         runAsyncTask(ws, async () => {
-                            if (msg.sggog_addr){
-                                const result = await dataManager.reinitSGGAPI(msg.sggog_addr);
-                                sendOperationInfoFeedback(ws, null, result.message);
-                            }
+                            const result = await dataManager.reinitSGGAPI(msg.sggog_addr);
+                            if (result) sendOperationInfoFeedback(ws, null, result.message);
+
                             sendOperationStateFeedback(ws, null, "Building data ...");
                             const {data, savePromise} = await dataManager.buildAndSave(msg.fast_mode);
 

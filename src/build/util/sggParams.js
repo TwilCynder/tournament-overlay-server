@@ -12,5 +12,6 @@ export function addSGGParams(am){
 /** @param {boolean?} no_sggog @param {string?} sggog_addr  */
 export function getSggogAddress(no_sggog, sggog_addr){
     if (no_sggog) return null;
+    if (!sggog_addr) sggog_addr = null;
     return sggog_addr ?? process.env.SGGOG_ADDR ?? "localhost:54301";
 }

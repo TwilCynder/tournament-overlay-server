@@ -2,10 +2,11 @@ import { StartGGDelayQueryLimiter } from "startgg-helper-node";
 import { createClientFromSGGOG, tryCreateClient } from "../../build/util/client.js";
 import { ServerError } from "../serverError.js";
 import { printError } from "../../common/error.js";
+import { getSggogAddress } from "../../build/util/sggParams.js";
 
 //fun fact this is bascally startgg-helper@3.0's TimedClient
 export class APIManager{
-    /** @type {Awaited<ReturnType<createClientAuto>>?} */
+    /** @type {Awaited<ReturnType<tryCreateClient>>?} */
     #client;
     #queryLimiter = new StartGGDelayQueryLimiter;
 
@@ -26,7 +27,7 @@ export class APIManager{
     /** @param {string} sggog_addr  */
     async reinitClient(sggog_addr){
         try {
-            const client = await createClientFromSGGOG(sggog_addr);
+            const client = await createClientFromSGGOG(getSggogAddress(null, sggog_addr));
             this.#client = client;
             return "Initialized the API using SGGOG";
         } catch (err){
@@ -44,5 +45,8 @@ export class APIManager{
         return this.#client;
     }
 
+    initialized(){
+        return !!this.#client;
+    }
 
 }

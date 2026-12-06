@@ -30,12 +30,12 @@ export async function build(client, eventSlug, limiter, config){
         console.log("-", entrant.gamerTag);
     }
 
-    const players = eventData.players//.slice(0, 10);
+    const players = eventData.players.slice(0, 4);
     const playersData = await getPlayersData(client, players, limiter, config);
 
     limiter.stop();
 
-    console.log("Loading players sets in", durationString(Date.now() - startTime));
+    console.log("Loaded players sets in", durationString(Date.now() - startTime));
 
     startTime = Date.now();    
 
