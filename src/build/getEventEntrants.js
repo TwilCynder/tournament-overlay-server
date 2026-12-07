@@ -7,7 +7,7 @@ export async function getEventInfoFactory(queryManager = new QueryManager){
 
     /** 
      * @param {any} client @param {string} slug @param {import("startgg-helper").TimedQuerySemaphore} limiter
-     * @returns {Promise<{event: any, players: import("../common/types").PlayerObject[]}>}
+     * @returns {Promise<{event: any, players: import("../common/dataTypes.js").PlayerObject[]}>}
     */
     return async function getEventInfo(client, slug, limiter){
         try {

@@ -65,7 +65,7 @@ export function buildMatchesMatrix(playersList, eventFilters){
         return {h2hs, playerData};
     })
 
-    /** @type {import("../common/types").h2hMatrix} */
+    /** @type {import("../common/dataTypes.js").h2hMatrix} */
     let hashMatrix = playersList.reduce((prev, current) => {
         prev[current.player.id] = {};
         return prev;

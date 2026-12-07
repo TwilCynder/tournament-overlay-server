@@ -11,6 +11,8 @@ import { durationString } from "./util/timeString.js";
  * @param {TimedQuerySemaphore} limiter 
  * @param {Object} config 
  * @param {boolean} config.slow_mode Send only one request at a time 
+ * @param {import("./types.js").PlayerProgressCallback} config.onPlayerProgress
+ * @param {(total: number) => void} config.onEventData
  */
 export async function build(client, eventSlug, limiter, config){
 
@@ -29,6 +31,8 @@ export async function build(client, eventSlug, limiter, config){
     for (const entrant of eventData.players){
         console.log("-", entrant.gamerTag);
     }
+
+    if (config.onEventData) config.onEventData(eventData.players.length);
 
     const players = eventData.players.slice(0, 4);
     const playersData = await getPlayersData(client, players, limiter, config);

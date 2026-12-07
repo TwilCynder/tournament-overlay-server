@@ -44,23 +44,6 @@ export class DataManager extends EventEmitter {
         super();
     }
 
-    /** @param {string?} message  */
-    #startOperation(message){
-        this.#operationState = {
-            busy: true,
-            currentOperation: message
-        };
-        this.#onOperationStateChanged();
-    }
-
-    #stopOperation(){
-        this.#operationState = {busy: false};
-    }
-
-    getOperationState(){
-        return this.#operationState;
-    }
-
     #onDataChanged(){
         this.emit("change", {data: {slug: this.#eventSlug, data: this.#data}});
     }
@@ -71,6 +54,28 @@ export class DataManager extends EventEmitter {
 
     #onChange(){
         this.emit("change", {data: {slug: this.#eventSlug, data: this.#data}, operationState: this.#operationState})
+    }
+
+        /** @param {string?} message  */
+    #startOperation(message){
+        this.#operationState = {
+            busy: true,
+            currentOperation: message
+        };
+        this.#onOperationStateChanged();
+    }
+
+    #setCurrentOperation(message){
+        this.#operationState.currentOperation = message;
+        this.#onOperationStateChanged();
+    }
+
+    #stopOperation(){
+        this.#operationState = {busy: false};
+    }
+
+    getOperationState(){
+        return this.#operationState;
     }
 
     /**
@@ -132,12 +137,19 @@ export class DataManager extends EventEmitter {
     async build(fast_mode){
         if (!this.#eventSlug) throw new ServerStateError(null, "Cannot build data, no event has been selected");
 
-        this.#startOperation("Building data");
+        this.#startOperation("Building data ...");
 
         const limiter = this.#apiManager.getLimiter();
         const client = this.#apiManager.getClient();
 
-        const data = await build(client, this.#eventSlug, limiter, {slow_mode: !fast_mode});
+        const data = await build(client, this.#eventSlug, limiter, {slow_mode: !fast_mode, 
+            onEventData: (total) => {
+                this.#setCurrentOperation("Building data (0%)")
+            }, 
+            onPlayerProgress: (current, total) => {
+                this.#setCurrentOperation(`Building data (${current / total * 100}%)`)
+            }
+        });
         console.log("Built data");
         this.#data = data;
 

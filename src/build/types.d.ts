@@ -1,0 +1,1 @@
+export type PlayerProgressCallback = (current: number, total: number) => void;
