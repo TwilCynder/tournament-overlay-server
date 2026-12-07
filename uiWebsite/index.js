@@ -8,6 +8,8 @@ import { InvalidMessageError, OperationManager } from "./src/operationManager.js
  * @typedef {import("../src/server/wsProtocol.js").OperationFeedbackMessage} WSFeedbackMessage
  * @typedef {import("../src/server/wsProtocol.js").OperationFeedback} OperationFeedback
  * @typedef {import("../src/server/wsProtocol.js").Status} WSStatusMessage  
+ * @typedef {import("../src/server/wsProtocol.js").DataStatus} DataStatus
+ * @typedef {import("../src/server/wsProtocol.js").OperationState} OperationState
  */
  
 const url = "ws://" + window.location.host;
@@ -66,23 +68,45 @@ function processFeedbackResponse(feedbackMessage){
     }
 }
 
-/** @param {WSStatusMessage} message */
-function processStatusMessage(message){
-    switch (message.mode){
+/** @type {WSStatusMessage} */
+let status = {};
+
+function processCurrentStatus(){
+    if (!status.data || !status.operationState) throw new Error("Invalid state : a status message has been received but the current status is incomplete (a complete status should have been received first)");
+
+    console.log(status);
+
+    if (status.operationState.busy){
+        contentSwitcher.showElement(PANELS.serverBusy);
+        statusElement.innerHTML = status.operationState.currentOperation ? ("Operation in progress : " + status.operationState.currentOperation) : "Operation in progress ...";
+        return;
+    }
+
+    const dataStatus = status.data;
+
+    switch (dataStatus.mode){
         case "nothing-loaded": 
             contentSwitcher.showElement(PANELS.nothingLoaded);
             statusElement.innerHTML = "No event selected";
             break;
         case "event-set":
             contentSwitcher.showElement(PANELS.eventSelected);
-            statusElement.innerHTML = `Event selected : <span class="greenish">${message.slug}</span> <br> <span class="pink">No data loaded</span>`;
+            statusElement.innerHTML = `Event selected : <span class="greenish">${dataStatus.slug}</span> <br> <span class="pink">No data loaded</span>`;
             break;
         case "data-loaded":
             contentSwitcher.showElement(PANELS.dataLoaded);
-            const eventInfo = message.eventInfo;
+            const eventInfo = dataStatus.eventInfo;
             statusElement.innerHTML = `Data loaded : <span class="greenish">${eventInfo.name}</span> with <span class="number">${eventInfo.numEntrants}</span> entrants`
             break;
     }
+}
+
+/** @param {WSStatusMessage} message */
+function processStatusMessage(message){
+    if (message.data) status.data = message.data;
+    if (message.operationState) status.operationState = message.operationState
+
+    processCurrentStatus();
 }
 
 ws.addEventListener("message", (event) => {
@@ -94,15 +118,14 @@ ws.addEventListener("message", (event) => {
             processFeedbackResponse(obj);
             break;
         case "status":
-            processStatusMessage(obj);
-            break;
+            processStatusMessage(obj)
     }
 });
 
 ws.addEventListener("close", () => {
     feedbackElement.innerHTML = '<span class="error-message">Lost connection with server - check that it is still running and reload the page</span>';
     contentSwitcher.showElement(PANELS.connectionLost);
-})
+});
 
 
 /** @param {WSCommand} obj @param {Operation} op @param {...any} args  */

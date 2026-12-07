@@ -13,13 +13,15 @@ export type OperationFeedbackMode = "state" | "info";
 export type OperationFeedback = {mode: OperationFeedbackMode} & ({status: OperationFeedbackStatus, message?: string} | {status: null, message: string});
 export type OperationFeedbackMessage = {feedback: OperationFeedback | OperationFeedback[]};
 
-export type Status = 
+export type DataStatus = 
     {mode: "nothing-loaded"} |
     {mode: "event-set", slug: string} | //means no data found
-    {mode: "data-loaded", slug: string, eventInfo: {numEntrants: number, name: string}}
+    {mode: "data-loaded", slug: string, eventInfo: {numEntrants: number, name: string}};
+export type OperationState = {busy: boolean, currentOperation: string?};
+export type Status = {data?: DataStatus, operationState?: OperationState};
 export type WSControlMessageOutcoming = 
     ({type: "operation-feedback"} & OperationFeedbackMessage) |
-    ({type: "status"} & Status)
+    ({type: "status"} & Status);
 
 
 /*

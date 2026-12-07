@@ -39,7 +39,7 @@ export class OperationManager {
             this.#currentState = "";
             this.addLog(text, status);
         } else {
-            this.#currentState = text ?? "Server processing request ...";
+            this.#currentState = text ?? "In progress ...";
         }
     }
 

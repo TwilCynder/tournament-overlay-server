@@ -35,12 +35,42 @@ export class DataManager extends EventEmitter {
 
     #apiManager = new APIManager;
 
+    #operationState = {
+        busy: false,
+        currentOperation: ""
+    }
+
     constructor(){
         super();
     }
 
+    /** @param {string?} message  */
+    #startOperation(message){
+        this.#operationState = {
+            busy: true,
+            currentOperation: message
+        };
+        this.#onOperationStateChanged();
+    }
+
+    #stopOperation(){
+        this.#operationState = {busy: false};
+    }
+
+    getOperationState(){
+        return this.#operationState;
+    }
+
     #onDataChanged(){
-        this.emit("dataChanged", this.#eventSlug, this.#data);
+        this.emit("change", {data: {slug: this.#eventSlug, data: this.#data}});
+    }
+
+    #onOperationStateChanged(){
+        this.emit("change", {operationState: this.#operationState});
+    }
+
+    #onChange(){
+        this.emit("change", {data: {slug: this.#eventSlug, data: this.#data}, operationState: this.#operationState})
     }
 
     /**
@@ -102,13 +132,17 @@ export class DataManager extends EventEmitter {
     async build(fast_mode){
         if (!this.#eventSlug) throw new ServerStateError(null, "Cannot build data, no event has been selected");
 
+        this.#startOperation("Building data");
+
         const limiter = this.#apiManager.getLimiter();
         const client = this.#apiManager.getClient();
 
         const data = await build(client, this.#eventSlug, limiter, {slow_mode: !fast_mode});
         console.log("Built data");
         this.#data = data;
-        this.#onDataChanged();
+
+        this.#stopOperation();
+        this.#onChange();
 
         return data;
     }

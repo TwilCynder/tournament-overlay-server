@@ -52,7 +52,7 @@ function sendOperationInfoFeedback(ws, feedbackStatus = null, message = null){
  * @param {import("./wsProtocol").Status} status 
  */
 function sendStatusMessage(ws, status){
-    sendJSON(ws, Object.assign(status, {type: "status"}))
+    sendJSON(ws, Object.assign({type: "status"}, status));
 }
 
 /**
@@ -79,7 +79,7 @@ function runAsyncTask(ws, f){
 }
 
 /** @param {string?} slug @param {ReturnType<import("./dataManager.js").DataManager['tryGetData']>} data   @returns {import("./wsProtocol").Status}*/
-function getStatus(slug, data){
+function getDataStatus(slug, data){
     if (!slug) return {mode: "nothing-loaded"};
 
     return data ?
@@ -89,7 +89,10 @@ function getStatus(slug, data){
 
 /** @param {import("./dataManager.js").DataManager} dm  */
 function getDMStatus(dm){
-    return getStatus(dm.getEvent(), dm.tryGetData());
+    return {
+        data: getDataStatus(dm.getEvent(), dm.tryGetData()),
+        operationState: dm.getOperationState()
+    };
 }
 
 /**
@@ -132,7 +135,6 @@ export function initWS(wss, dataManager){
                             const result = await dataManager.reinitSGGAPI(msg.sggog_addr);
                             if (result) sendOperationInfoFeedback(ws, null, result.message);
 
-                            sendOperationStateFeedback(ws, null, "Building data ...");
                             const {data, savePromise} = await dataManager.buildAndSave(msg.fast_mode);
 
                             if (!savePromise){
@@ -164,8 +166,12 @@ export function initWS(wss, dataManager){
         sendStatusMessage(ws, getDMStatus(dataManager));
     })
 
-    dataManager.addListener("dataChanged", (slug, data) => {
-        const status = getStatus(slug, data);
+    dataManager.addListener("change", ({data, operationState}) => {
+        const status = {
+            data: data ? getDataStatus(data.slug, data.data) : undefined,
+            operationState
+        }
+
         for (const ws of wss.clients){
             sendStatusMessage(ws, status);
         }
