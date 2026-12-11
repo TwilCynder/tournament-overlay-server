@@ -1,3 +1,4 @@
+//@ts-check
 import { green, yellow } from "../common/consoleUtil.js";
 import { getPlayersSetsFactory } from "./getPlayerSets.js";
 import { QueryManager } from "./util/queryManager.js";
@@ -7,16 +8,17 @@ export async function getPlayersDataFactory(queryManager = new QueryManager){
 
     /** 
      * @param {import("graphql-request").GraphQLClient} client 
-     * @param {import("../common/dataTypes.js").PlayerObject[]} players 
+     * @param {import("../common/types").PlayerObject[]} players 
      * @param {import("startgg-helper-node").TimedQuerySemaphore} limiter 
-     * @param {{slow_mode: boolean, onPlayerProgress: import("./types.js").PlayerProgressCallback}} config
+     * @param {import("./dataCache.js").SGGDataCache=} cache
+     * @param {{slow_mode?: boolean, onPlayerProgress?: import("./types.js").PlayerProgressCallback}} config
      */
-    return async function getPlayersData(client, players, limiter, config){
+    return async function getPlayersData(client, players, limiter, cache, config = {}){
         if (config.slow_mode){
             let result = [];
             let count = 0;
             for (const player of players){
-                result.push({player, sets: await getPlayerSets(client, player.id, limiter)});
+                result.push({player, sets: await getPlayerSets(client, player.id, limiter, cache)});
                 count ++;
                 console.log(`----- Finished fetching sets for player ${player.gamerTag} (${yellow(player.id)}) - (${green(count)}/${green(players.length)}) ----`);
                 if (config.onPlayerProgress) config.onPlayerProgress(count, players.length);
@@ -25,7 +27,7 @@ export async function getPlayersDataFactory(queryManager = new QueryManager){
         } else {
             let count = 0;
             return await Promise.all(players.map(async player => {
-                const sets = await getPlayerSets(client, player.id, limiter);
+                const sets = await getPlayerSets(client, player.id, limiter, cache);
                 count++;
 
                 if (sets){

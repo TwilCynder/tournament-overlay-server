@@ -1,7 +1,7 @@
 import { deep_get_raw } from "startgg-helper-node";
 
 /**
- * @typedef {{game?: number, words: string[]}} Filters
+ * @typedef {{game?: number, words?: string[]}} Filters
  * @param {Filters} filters 
  * @param {{}} set 
  */

@@ -4,15 +4,22 @@ import { getEventInfoFactory } from "./getEventEntrants.js";
 import { getPlayersDataFactory } from "./playerData.js";
 import { buildMatchesMatrix } from "./head2headMatrix.js";
 import { durationString } from "./util/timeString.js";
+import { loadCache } from "./dataCache.js";
+
+/** @template {(...args: any[]) => any} F @param {F?} f @param {Parameters<F>} args */
+function callBack(f, ...args){
+    if (f) f(...args);
+}
 
 /**
- * TODO : callbacks
+ * @param {any} client 
  * @param {string} eventSlug Event slug
  * @param {TimedQuerySemaphore} limiter 
  * @param {Object} config 
  * @param {boolean} config.slow_mode Send only one request at a time 
  * @param {import("./types.js").PlayerProgressCallback} config.onPlayerProgress
  * @param {(total: number) => void} config.onEventData
+ * @param {(err: Error) => void} config.onError called when a non-fatal error occurs (i.e. the build process continues, but the caller might want to be informed)
  */
 export async function build(client, eventSlug, limiter, config){
 
@@ -32,11 +39,14 @@ export async function build(client, eventSlug, limiter, config){
         console.log("-", entrant.gamerTag);
     }
 
-    if (config.onEventData) config.onEventData(eventData.players.length);
+    callBack(config.onEventData, eventData.players.length);
+
+    const cache = await loadCache().catch(err => callBack(config.onError, err));
 
     const players = eventData.players.slice(0, 4);
-    const playersData = await getPlayersData(client, players, limiter, config);
+    const playersData = await getPlayersData(client, players, limiter, cache, config);
 
+    if (cache) await cache.save().catch(err => callBack(config.onError, err));
     limiter.stop();
 
     console.log("Loaded players sets in", durationString(Date.now() - startTime));

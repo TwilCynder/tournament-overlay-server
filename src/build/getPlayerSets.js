@@ -1,8 +1,12 @@
 import { deep_get, deep_get_raw } from "startgg-helper-node/util";
 import { FormattableError } from "../common/error.js";
 import { QueryManager } from "./util/queryManager.js";
-
 import util from "util"
+
+/**
+ * @import * as SGGH from "startgg-helper-node"
+ * @import {Set, StartGGSet} from "../common/types"
+ */
 
 const logs = {
     query: ({id}) => "Querying sets for player " + id + " ..."
@@ -22,6 +26,7 @@ function deep_get_or_else(obj, ...path){
     return res;
 }
 
+/** @param {StartGGSet} startggSet @returns {Set} */
 function processSet(startggSet){
     try {
         if (!startggSet.slots || startggSet.slots.length != 2) throw new SkipSetSentinel;
@@ -59,21 +64,35 @@ function processSet(startggSet){
     }
 }
 
+/** 
+ * @param {SGGH.Query} query @param {any} client @param {number} id @param {SGGH.TimedQuerySemaphore} limiter @param {number?} after 
+ */
+function getPlayerSetsFromSGG(query, client, id, limiter, after){
+    return query.executePaginated(client, {id, after}, "player.sets", limiter, {/*maxElements: 100*/}, true)
+        .catch(err => {
+            throw new FormattableError(err, "Could not fetch sets for player", id);
+        })
+        .then((/**@type {any[]} */ res) => {
+            if (!res) return null;
+            return res.map(processSet).filter(set => !!set);
+        })
+}
+
 export async function getPlayersSetsFactory(queryManager = new QueryManager){
     const query = await queryManager.try("playerSets", new URL("./graphql/PlayerSets.gql", import.meta.url), {retries: 6, logs});
 
     /** 
-     * @param {any} client @param {number} id @param {import("startgg-helper").TimedQuerySemaphore} limiter
-     * @returns {import("../common/types.js").Set[]}
+     * @param {any} client @param {number} id @param {import("startgg-helper").TimedQuerySemaphore} limiter @param {import("./dataCache.js").SGGDataCache=} cache
      */
-    return function getPlayerSets(client, id, limiter){
-        return query.executePaginated(client, {id}, "player.sets", limiter, /*{maxElements: 100}*/ {}, true)
-            .catch(err => {
-                throw new FormattableError(err, "Could not fetch sets for player", id);
-            })
-            .then(res => {
-                if (!res) return null;
-                return res.map(processSet).filter(set => !!set);
-            })
+    return async function getPlayerSets(client, id, limiter, cache){
+        const cachedData = cache?.getSets(id);
+        if (cachedData){ 
+            const newSets = await getPlayerSetsFromSGG(query, client, id, limiter, cachedData.lastDate);
+            if (!newSets) return cachedData.sets;
+            const newLastDate = newSets.reduce((prev, current) => Math.max(prev, current.completedAt), 0);
+            return cache.addSets(id, newSets, newLastDate);
+        } else {
+            return await getPlayerSetsFromSGG(query, client, id, limiter);
+        }
     }
 }
