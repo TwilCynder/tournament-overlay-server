@@ -5,6 +5,7 @@ query UserSets($id: ID!, $page: Int, $after: Timestamp){
         totalPages
       }
       nodes {
+        id
         event {
           slug
           name
@@ -13,6 +14,7 @@ query UserSets($id: ID!, $page: Int, $after: Timestamp){
           }
           videogame {
             id
+            name
           }
         }
         completedAt

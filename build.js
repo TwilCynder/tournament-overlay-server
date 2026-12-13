@@ -28,7 +28,7 @@ try {
     error(2, err.message)
 }
 
-const client = tryCreateClient(sggog_addr);
+const client = await tryCreateClient(sggog_addr);
 if (!client) error(1, "Could not find a token - use SGGOG and enable it with -a or -A, or pass a STARTGG_API_TOKEN env variable");
 const limiter = new StartGGDelayQueryLimiter;
 

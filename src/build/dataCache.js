@@ -1,10 +1,8 @@
 //@ts-check
 
 import fs from "fs/promises"
-import { tryReadJSON } from "./util/io";
-import { FormattableError } from "../common/error";
-
-//a data cache stored locally using the best kind of database : a giant JSON file that is written/read in full every time
+import { tryReadJSON } from "./util/io.js";
+import { FormattableError } from "../common/error.js";
 
 /** 
  * @typedef {import("../common/types").Set} Set
@@ -19,6 +17,7 @@ function newPlayerObject(sets = [], lastDate = null){
     return {sets, lastDate}
 }
 
+//a data cache stored locally using the best kind of database : a giant JSON file that is written/read in full every time.
 export class SGGDataCache {
     /** @type {{players: {[id: string]: PlayerData}}} */
     #data = {players: {}};
@@ -39,18 +38,24 @@ export class SGGDataCache {
         return fs.writeFile(this.#path, JSON.stringify(this.#data), {encoding: "utf-8"});
     }
 
-    /** @param {number} playerID @param {Set[]} sets @param {number} lastDate */
-    addSets(playerID, sets, lastDate){
+    /** @param {number} playerID @param {Set[]} sets */
+    addSets(playerID, sets){
         let playerObject = this.#data.players[playerID];
-        if (playerObject){ 
+        if (playerObject){
+            let seen = new Set();
+            playerObject.sets.forEach(set => seen.add(set.id));
+            sets = sets.filter(set => !seen.has(set.id));
             playerObject.sets = playerObject.sets.concat(sets);
-            playerObject.sets.sort((a, b) => a.completedAt - b.completedAt);
-            if (!playerObject.lastDate || lastDate > playerObject.lastDate) playerObject.lastDate = lastDate;
-            return playerObject.sets;
         } else {
-            this.#data.players[playerID] = newPlayerObject(sets, lastDate);
-            return [];
+            playerObject = newPlayerObject(sets, null);
+            this.#data.players[playerID] = playerObject;
         }
+        if (playerObject.sets.length > 0){
+            playerObject.sets.sort((a, b) => a.completedAt - b.completedAt);
+            playerObject.lastDate = playerObject.sets[playerObject.sets.length - 1].completedAt;
+        }
+        
+        return playerObject.sets;
     }
 
     /** @param {number} playerID @returns {PlayerData | undefined} */

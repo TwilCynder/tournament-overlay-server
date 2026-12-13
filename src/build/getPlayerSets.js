@@ -48,6 +48,7 @@ function processSet(startggSet){
         if (winner === null) throw new SetValidityError("No winner found");
 
         return {
+            id: deep_get_or_else(startggSet, "id"),
             event: deep_get_or_else(startggSet, "event"),
             fullRoundText: deep_get_or_else(startggSet, "fullRoundText"),
             completedAt: deep_get_or_else(startggSet, "completedAt"),
@@ -74,7 +75,9 @@ function getPlayerSetsFromSGG(query, client, id, limiter, after){
         })
         .then((/**@type {any[]} */ res) => {
             if (!res) return null;
-            return res.map(processSet).filter(set => !!set);
+            let sets = res.map(processSet).filter(set => !!set);
+            if (after) sets = sets.filter(set => set.completedAt >= after);
+            return sets;
         })
 }
 
@@ -85,12 +88,11 @@ export async function getPlayersSetsFactory(queryManager = new QueryManager){
      * @param {any} client @param {number} id @param {import("startgg-helper").TimedQuerySemaphore} limiter @param {import("./dataCache.js").SGGDataCache=} cache
      */
     return async function getPlayerSets(client, id, limiter, cache){
-        const cachedData = cache?.getSets(id);
-        if (cachedData){ 
-            const newSets = await getPlayerSetsFromSGG(query, client, id, limiter, cachedData.lastDate);
-            if (!newSets) return cachedData.sets;
-            const newLastDate = newSets.reduce((prev, current) => Math.max(prev, current.completedAt), 0);
-            return cache.addSets(id, newSets, newLastDate);
+        if (cache){
+            const cachedData = cache.getSets(id);
+            let newSets = await getPlayerSetsFromSGG(query, client, id, limiter, cachedData?.lastDate);
+            if (!newSets) return cachedData?.sets;
+            return cache.addSets(id, newSets);
         } else {
             return await getPlayerSetsFromSGG(query, client, id, limiter);
         }

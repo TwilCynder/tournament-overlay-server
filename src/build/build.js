@@ -11,6 +11,8 @@ function callBack(f, ...args){
     if (f) f(...args);
 }
 
+//TODO : récupérer les noms de videogame, penser à les mettre dans le cache
+
 /**
  * @param {any} client 
  * @param {string} eventSlug Event slug
@@ -43,7 +45,7 @@ export async function build(client, eventSlug, limiter, config){
 
     const cache = await loadCache().catch(err => callBack(config.onError, err));
 
-    const players = eventData.players.slice(0, 4);
+    const players = eventData.players;
     const playersData = await getPlayersData(client, players, limiter, cache, config);
 
     if (cache) await cache.save().catch(err => callBack(config.onError, err));
